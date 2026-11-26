@@ -1,0 +1,140 @@
+# Evaluation set for the CORDIS NL->SPARQL agent.
+# check:
+#   scalar  - reference returns one number; agent result must contain it (±1%)
+#   set     - reference column `key` values must appear in the agent's results (recall >= 0.8)
+#   ranking - top-5 of reference column `key` must appear in the agent's results (recall >= 0.8)
+# level: 1 = single class lookup, 2 = joins/filters, 3 = aggregation over multi-hop paths / grounding
+
+- id: q01
+  level: 1
+  question: How many projects are there in CORDIS in total?
+  check: scalar
+  sparql: SELECT (COUNT(DISTINCT ?p) AS ?n) WHERE { ?p a eurio:Project }
+
+- id: q02
+  level: 1
+  question: What is the title and start date of the project with acronym GrapheneCore3?
+  check: set
+  key: title
+  sparql: |
+    SELECT DISTINCT ?title ?start WHERE { ?p eurio:hasAcronym/eurio:shortForm "GrapheneCore3" ; eurio:title ?title ; eurio:startDate ?start }
+
+- id: q03
+  level: 1
+  question: How many projects are currently ongoing (signed but not closed)?
+  check: scalar
+  sparql: SELECT (COUNT(DISTINCT ?p) AS ?n) WHERE { ?p a eurio:Project ; eurio:projectStatus "SIGNED" }
+
+- id: q04
+  level: 2
+  question: How many Horizon 2020 projects were there?
+  check: scalar
+  sparql: |
+    SELECT (COUNT(DISTINCT ?p) AS ?n) WHERE { ?p a eurio:Project ; eurio:isFundedBy/eurio:hasFundingSchemeTopic/eurio:identifier ?t FILTER(STRSTARTS(?t,"H2020_")) }
+
+- id: q05
+  level: 2
+  question: Which organisation coordinates the GrapheneCore3 project, and in which country is it based?
+  check: set
+  key: name
+  sparql: |
+    SELECT ?name ?cc WHERE { ?p eurio:hasAcronym/eurio:shortForm "GrapheneCore3" . ?r eurio:isInvolvedIn ?p ; eurio:roleLabel "coordinator" ; eurio:isRoleOf ?o . ?o eurio:legalName ?name ; eurio:hasSite/eurio:hasAddress/eurio:addressCountry ?cc }
+
+- id: q06
+  level: 2
+  question: How many Horizon Europe projects are coordinated by organisations in Greece?
+  check: scalar
+  sparql: |
+    SELECT (COUNT(DISTINCT ?p) AS ?n) WHERE { ?p a eurio:Project ; eurio:isFundedBy/eurio:hasFundingSchemeTopic/eurio:identifier ?t FILTER(STRSTARTS(?t,"HORIZON_"))
+      ?r eurio:isInvolvedIn ?p ; eurio:roleLabel "coordinator" ; eurio:isRoleOf/eurio:hasSite/eurio:hasAddress/eurio:addressCountry "EL" }
+
+- id: q07
+  level: 2
+  question: How many journal papers were published by the project with grant agreement number 881603?
+  check: scalar
+  sparql: |
+    SELECT (COUNT(DISTINCT ?pub) AS ?n) WHERE { ?p eurio:identifier "881603" . ?pub eurio:isResultOf ?p ; a eurio:JournalPaper }
+
+- id: q08
+  level: 2
+  question: List projects with "quantum sensing" in the title that started in 2024 or later.
+  check: set
+  key: title
+  sparql: |
+    SELECT DISTINCT ?title WHERE { ?p a eurio:Project ; eurio:title ?title ; eurio:startDate ?s . ?title bif:contains '"quantum" AND "sensing"' FILTER(?s >= "2024-01-01"^^xsd:date) }
+
+- id: q09
+  level: 2
+  question: How many SMEs from Ireland have participated in EU projects?
+  check: scalar
+  sparql: |
+    SELECT (COUNT(DISTINCT ?o) AS ?n) WHERE { ?o a eurio:SME ; eurio:hasSite/eurio:hasAddress/eurio:addressCountry "IE" ; eurio:hasRole ?r }
+
+- id: q10
+  level: 3
+  question: Which 5 organisations received the most EU funding in Horizon 2020?
+  check: ranking
+  key: name
+  sparql: |
+    SELECT (SAMPLE(?nm) AS ?name) ?total WHERE { { SELECT ?org (SUM(?v) AS ?total) WHERE {
+      ?p eurio:isFundedBy/eurio:hasFundingSchemeTopic/eurio:identifier ?t FILTER(STRSTARTS(?t,"H2020_"))
+      ?r eurio:isInvolvedIn ?p ; eurio:isRoleOf ?org ; eurio:isRecipientOf/eurio:hasPaymentAmount/eurio:value ?v }
+      GROUP BY ?org ORDER BY DESC(?total) LIMIT 5 }
+      OPTIONAL { ?org eurio:legalName ?ln } OPTIONAL { ?r2 eurio:isRoleOf ?org ; rdfs:label ?rl }
+      BIND(COALESCE(?ln, STRBEFORE(STRAFTER(?rl, "Org: "), "/ Role:")) AS ?nm) }
+    GROUP BY ?org ?total ORDER BY DESC(?total)
+
+- id: q11
+  level: 3
+  question: What are the five most common fields of science among ERC-funded projects?
+  check: ranking
+  key: label
+  sparql: |
+    SELECT ?label (COUNT(DISTINCT ?p) AS ?n) WHERE { ?p eurio:isFundedBy/eurio:hasFundingSchemeTopic/eurio:identifier ?t FILTER(CONTAINS(?t,"_ERC"))
+      ?p eurio:hasEuroSciVocClassification/skosxl:prefLabel/skosxl:literalForm ?label FILTER(lang(?label)="en") }
+    GROUP BY ?label ORDER BY DESC(?n) LIMIT 5
+
+- id: q12
+  level: 3
+  question: Which 5 countries have the most coordinators of Marie Skłodowska-Curie projects under Horizon Europe?
+  check: ranking
+  key: cc
+  sparql: |
+    SELECT ?cc (COUNT(DISTINCT ?p) AS ?n) WHERE { ?p eurio:isFundedBy/eurio:hasFundingSchemeTopic/eurio:identifier ?t FILTER(STRSTARTS(?t,"HORIZON_") && CONTAINS(?t,"MSCA"))
+      ?r eurio:isInvolvedIn ?p ; eurio:roleLabel "coordinator" ; eurio:isRoleOf/eurio:hasSite/eurio:hasAddress/eurio:addressCountry ?cc }
+    GROUP BY ?cc ORDER BY DESC(?n) LIMIT 5
+
+- id: q13
+  level: 3
+  question: What is the total EU contribution to Horizon Europe projects classified under artificial intelligence?
+  check: scalar
+  sparql: |
+    SELECT (SUM(?eu) AS ?total) WHERE { { SELECT DISTINCT ?p ?eu WHERE {
+      ?p eurio:isFundedBy ?g . ?g eurio:hasFundingSchemeTopic/eurio:identifier ?t FILTER(STRSTARTS(?t,"HORIZON_"))
+      ?g eurio:hasFundingAmount/eurio:value ?eu .
+      ?p eurio:hasEuroSciVocClassification/skosxl:prefLabel/skosxl:literalForm "artificial intelligence"@en } } }
+
+- id: q14
+  level: 3
+  question: In how many Horizon Europe projects has Delft University of Technology participated in any role?
+  check: scalar
+  sparql: |
+    SELECT (COUNT(DISTINCT ?p) AS ?n) WHERE { ?o eurio:legalName "TECHNISCHE UNIVERSITEIT DELFT" . ?r eurio:isRoleOf ?o ; eurio:isInvolvedIn ?p .
+      ?p eurio:isFundedBy/eurio:hasFundingSchemeTopic/eurio:identifier ?t FILTER(STRSTARTS(?t,"HORIZON_")) }
+
+- id: q15
+  level: 3
+  question: Which 5 Italian cities host the most organisations participating in FP7 projects?
+  check: ranking
+  key: city
+  sparql: |
+    SELECT ?city (COUNT(DISTINCT ?o) AS ?n) WHERE { ?p eurio:isFundedBy/eurio:hasFundingSchemeTopic/eurio:identifier ?t FILTER(STRSTARTS(?t,"FP7_"))
+      ?r eurio:isInvolvedIn ?p ; eurio:isRoleOf ?o . ?o eurio:hasSite/eurio:hasAddress ?a . ?a eurio:addressCountry "IT" ; eurio:addressLocality ?c0 BIND(UCASE(?c0) AS ?city) }
+    GROUP BY ?city ORDER BY DESC(?n) LIMIT 5
+
+- id: q16
+  level: 3
+  question: What was the average project duration in months for ERC Starting Grants under Horizon 2020?
+  check: scalar
+  sparql: |
+    SELECT (AVG(?d) AS ?avg) WHERE { { SELECT DISTINCT ?p ?d WHERE { ?p eurio:duration ?d ; eurio:isFundedBy/eurio:hasFundingSchemeTopic/eurio:identifier ?t FILTER(STRSTARTS(?t,"H2020_ERC") && CONTAINS(?t,"STG")) } } }
