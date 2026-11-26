@@ -1,0 +1,144 @@
+### Which Dutch universities coordinated the most Horizon Europe projects?
+╭─────────────────────────────────────────────────────── Answer ───────────────────────────────────────────────────────╮
+│ The Dutch universities that coordinated the most Horizon Europe projects are:                                        │
+│                                                                                                                      │
+│  1 Technische Universiteit Delft — 119 projects                                                                      │
+│  2 Universiteit Utrecht — 99                                                                                         │
+│  3 Universiteit Leiden — 92                                                                                          │
+│  4 Universiteit van Amsterdam — 85                                                                                   │
+│  5 Rijksuniversiteit Groningen — 68                                                                                  │
+│                                                                                                                      │
+│ I also found other Dutch higher-education institutions in the top results, such as Universiteit Twente, Technische   │
+│ Universiteit Eindhoven, Radboud Universiteit, Universiteit Maastricht, Wageningen University, and others.            │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Interpretation: I interpreted this as: among organisations in the Netherlands that are universities/higher-education 
+institutions, count the number of Horizon Europe projects where they held the coordinator role, and rank them 
+descending.
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━┓
+┃ name                                           ┃ n   ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━┩
+│ TECHNISCHE UNIVERSITEIT DELFT                  │ 119 │
+│ UNIVERSITEIT UTRECHT                           │ 99  │
+│ UNIVERSITEIT LEIDEN                            │ 92  │
+│ UNIVERSITEIT VAN AMSTERDAM                     │ 85  │
+│ RIJKSUNIVERSITEIT GRONINGEN                    │ 68  │
+│ UNIVERSITEIT TWENTE                            │ 67  │
+│ TECHNISCHE UNIVERSITEIT EINDHOVEN              │ 62  │
+│ STICHTING RADBOUD UNIVERSITEIT                 │ 61  │
+│ UNIVERSITEIT MAASTRICHT                        │ 50  │
+│ WAGENINGEN UNIVERSITY                          │ 37  │
+│ STICHTING RADBOUD UNIVERSITAIR MEDISCH CENTRUM │ 37  │
+│ ERASMUS UNIVERSITAIR MEDISCH CENTRUM ROTTERDAM │ 27  │
+│ UNIVERSITAIR MEDISCH CENTRUM UTRECHT           │ 26  │
+│ ERASMUS UNIVERSITEIT ROTTERDAM                 │ 16  │
+│ TILBURG UNIVERSITY- UNIVERSITEIT VAN TILBURG   │ 14  │
+│ OPEN UNIVERSITEIT NEDERLAND                    │ 1   │
+└────────────────────────────────────────────────┴─────┘
+⚠ I used the dataset’s organisation type filter `eurio:HigherOrSecondaryEducation` plus a name heuristic to keep 
+university-like Dutch institutions; some university-affiliated medical centres are included because they are 
+higher-education organisations in CORDIS.
+⚠ Horizon Europe was identified by topic identifiers starting with `HORIZON_`, per the CORDIS guidance.
+SELECT ?org (SAMPLE(?name) AS ?name) (COUNT(DISTINCT ?p) AS ?n) WHERE {                                                 
+  ?p a eurio:Project ; eurio:isFundedBy/eurio:hasFundingSchemeTopic/eurio:identifier ?topic .                           
+  FILTER(STRSTARTS(?topic, "HORIZON_"))                                                                                 
+  ?role eurio:isInvolvedIn ?p ; eurio:roleLabel "coordinator" ; eurio:isRoleOf ?org .                                   
+  OPTIONAL { ?org eurio:legalName ?ln }                                                                                 
+  OPTIONAL { ?anyRole eurio:isRoleOf ?org ; rdfs:label ?rl }                                                            
+  BIND(COALESCE(?ln, STRBEFORE(STRAFTER(?rl, "Org: "), "/ Role:")) AS ?name)                                            
+  FILTER EXISTS { ?org a eurio:HigherOrSecondaryEducation }                                                             
+  FILTER(CONTAINS(LCASE(?name), "university") || CONTAINS(LCASE(?name), "universiteit") || CONTAINS(LCASE(?name),       
+"universit"))                                                                                                           
+  FILTER EXISTS { ?org eurio:hasSite/eurio:hasAddress/eurio:addressCountry "NL" }                                       
+} GROUP BY ?org ORDER BY DESC(?n) LIMIT 20                                                                              
+1 queries · 8719 in / 1096 out tokens · openai:gpt-5.4-mini
+
+### List the partners of the GrapheneCore3 project coordinated from outside the EU, with their country
+╭─────────────────────────────────────────────────────── Answer ───────────────────────────────────────────────────────╮
+│ The GrapheneCore3 project has 36 partners from outside the EU. Their countries are the UK, Switzerland, Norway, and  │
+│ Israel.                                                                                                              │
+│                                                                                                                      │
+│ Here are the partners and country codes:                                                                             │
+│                                                                                                                      │
+│  • AIXTRON LIMITED — UK                                                                                              │
+│  • AMALYST LIMITED — UK                                                                                              │
+│  • CAMBRIDGE RAMAN IMAGING LTD — UK                                                                                  │
+│  • COMPOSITES EVOLUTION LIMITED — UK                                                                                 │
+│  • CONFINIS AG — CH                                                                                                  │
+│  • CRAYONANO AS — NO                                                                                                 │
+│  • ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE — CH                                                                     │
+│  • EIDGENOESSISCHE TECHNISCHE HOCHSCHULE ZUERICH — CH                                                                │
+│  • EIDGENOSSISCHE MATERIALPRUFUNGS- UND FORSCHUNGSANSTALT — CH                                                       │
+│  • Emberion Ltd — UK                                                                                                 │
+│  • FLEXENABLE LIMITED — UK                                                                                           │
+│  • ICON LIFESAVER LIMITED — UK                                                                                       │
+│  • ICON TECHNOLOGY SYSTEMS LTD — UK                                                                                  │
+│  • IMPERIAL COLLEGE OF SCIENCE TECHNOLOGY AND MEDICINE — UK                                                          │
+│  • M-SOLV LTD — UK                                                                                                   │
+│  • MELLANOX TECHNOLOGIES LTD - MLNX — IL                                                                             │
+│  • NETCOMPOSITES LIMITED — UK                                                                                        │
+│  • NORTHERN CARE ALLIANCE NHS FOUNDATION TRUST — UK                                                                  │
+│  • NOVALIA LIMITED — UK                                                                                              │
+│  • NPL MANAGEMENT LIMITED — UK                                                                                       │
+│  • PRINTED ELECTRONICS LIMITED — UK                                                                                  │
+│  • PROGNOMICS LTD — UK                                                                                               │
+│  • QUEEN MARY UNIVERSITY OF LONDON — UK                                                                              │
+│  • SCHAFFHAUSEN INSTITUTE OF TECHNOLOGY AG — CH                                                                      │
+│  • TECHNION - ISRAEL INSTITUTE OF TECHNOLOGY — IL                                                                    │
+│  • TEMAS AG TECHNOLOGY AND MANAGEMENT SERVICES — CH                                                                  │
+│  • TEMAS SOLUTIONS GMBH — CH                                                                                         │
+│  • THE CHANCELLOR MASTERS AND SCHOLARS OF THE UNIVERSITY OF CAMBRIDGE — UK                                           │
+│  • THE UNIVERSITY OF MANCHESTER — UK                                                                                 │
+│  • THE UNIVERSITY OF SHEFFIELD — UK                                                                                  │
+│  • UNIVERSITAT ZURICH — CH                                                                                           │
+│  • UNIVERSITE DE GENEVE — CH                                                                                         │
+│  • UNIVERSITY COLLEGE LONDON — UK                                                                                    │
+│  • UNIVERSITY OF LANCASTER — UK                                                                                      │
+│  • UNIVERSITY OF WARWICK — UK                                                                                        │
+│  • VERSARIEN PLC — UK                                                                                                │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+Interpretation: I interpreted “partners of the GrapheneCore3 project coordinated from outside the EU” as all 
+non-coordinator project participants in the CORDIS project Graphene Flagship Core Project 3 (GrapheneCore3) whose 
+organisation country is outside the EU.
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━┓
+┃ name                                                   ┃ cc ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━┩
+│ AIXTRON LIMITED                                        │ UK │
+│ AMALYST LIMITED                                        │ UK │
+│ CAMBRIDGE RAMAN IMAGING LTD                            │ UK │
+│ COMPOSITES EVOLUTION LIMITED                           │ UK │
+│ CONFINIS AG                                            │ CH │
+│ CRAYONANO AS                                           │ NO │
+│ ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE               │ CH │
+│ EIDGENOESSISCHE TECHNISCHE HOCHSCHULE ZUERICH          │ CH │
+│ EIDGENOSSISCHE MATERIALPRUFUNGS- UND FORSCHUNGSANSTALT │ CH │
+│ Emberion Ltd                                           │ UK │
+│ FLEXENABLE LIMITED                                     │ UK │
+│ ICON LIFESAVER LIMITED                                 │ UK │
+│ ICON TECHNOLOGY SYSTEMS LTD                            │ UK │
+│ IMPERIAL COLLEGE OF SCIENCE TECHNOLOGY AND MEDICINE    │ UK │
+│ M-SOLV LTD                                             │ UK │
+│ MELLANOX TECHNOLOGIES LTD - MLNX                       │ IL │
+│ NETCOMPOSITES LIMITED                                  │ UK │
+│ NORTHERN CARE ALLIANCE NHS FOUNDATION TRUST            │ UK │
+│ NOVALIA LIMITED                                        │ UK │
+│ NPL MANAGEMENT LIMITED                                 │ UK │
+│ PRINTED ELECTRONICS LIMITED                            │ UK │
+│ PROGNOMICS LTD                                         │ UK │
+│ QUEEN MARY UNIVERSITY OF LONDON                        │ UK │
+│ SCHAFFHAUSEN INSTITUTE OF TECHNOLOGY AG                │ CH │
+│ TECHNION - ISRAEL INSTITUTE OF TECHNOLOGY              │ IL │
+└────────────────────────────────────────────────────────┴────┘
+⚠ I used country codes from CORDIS site addresses to determine “outside the EU”; the result includes UK, CH, NO, and IL.
+If you intended a different definition of outside the EU, tell me and I can re-filter accordingly.
+⚠ The project coordinator itself was excluded; only non-coordinator partners are listed.
+SELECT ?name ?cc WHERE {                                                                                                
+  VALUES ?p { <http://data.europa.eu/s66/resource/projects/6ece58fe-550b-376d-90c5-e415f3db1adb> }                      
+  ?role eurio:isInvolvedIn ?p ; eurio:roleLabel ?roleLabel ; eurio:isRoleOf ?org .                                      
+  FILTER(?roleLabel != "coordinator")                                                                                   
+  ?org eurio:legalName ?name .                                                                                          
+  OPTIONAL { ?org eurio:hasSite/eurio:hasAddress/eurio:addressCountry ?cc }                                             
+  FILTER(?cc IN ("CH","NO","UK","IL"))                                                                                  
+}                                                                                                                       
+ORDER BY ?name                                                                                                          
+5 queries · 39946 in / 2463 out tokens · openai:gpt-5.4-mini
+
