@@ -19,8 +19,8 @@ curl http://localhost:5000/health
 ## Test APIs
 
 ### 1. Model Explainability
-By default the response is JSON with both outputs: `report_data` (metrics,
-feature importance, chart data, data analysis) and `html_report` (the page).
+By default the response is JSON with both outputs: `report_data` (a plain-language
+`summary`, metrics, feature importance, chart data, data analysis) and `html_report` (the page).
 `output_format=html` returns only the page, `output_format=json` only the data.
 ```bash
 # Default: HTML report + JSON data, saved side by side
@@ -31,6 +31,7 @@ curl -X POST "http://localhost:5000/explain-model" \
   -o response.json
 jq -r '.html_report' response.json > model_report_expert.html
 jq '.report_data' response.json > model_report_expert.json
+jq -r '.report_data.summary' response.json
 
 # HTML page only (beginner mode)
 curl -X POST "http://localhost:5000/explain-model" \
@@ -70,6 +71,11 @@ curl -X POST "http://localhost:5000/analyze-data" \
   -F "csv_file=@./path/to/your_data.csv" \
   -F "user_level=expert" \
   -o data_analysis.html
+
+# JSON results, with a plain-language `summary`
+curl -X POST "http://localhost:5000/analyze-data/json" \
+  -F "csv_file=@./path/to/your_data.csv" \
+  -o data_analysis.json
 ```
 
 ## Container Management
@@ -136,4 +142,5 @@ start report.html       # Windows
 | `/explain-model/info` | POST | model_file, data_file | Model info (JSON) |
 | `/explain-model/eda` | POST | data_file | EDA report |
 | `/analyze-data` | POST | csv_file, user_level | Data analysis (HTML) |
+| `/analyze-data/json` | POST | csv_file | Data analysis (JSON) |
 ```

@@ -39,7 +39,8 @@ from xai_core.explainer_factory import ExplainerFactory, create_explainer
 from xai_core.utils import InputValidationError, read_evaluation_csv, resolve_target_column
 from xai_core.autogluon_input import align_autogluon_features
 from xai_core.data_interpretability_service import DataInterpretabilityService
-from xai_core.report_builder import ReportBuilder, build_report_data
+from xai_core.report_builder import ReportBuilder, build_report_data, to_jsonable
+from xai_core.summary import summarize_data
 from bias_reporting import router as bias_reporting_router
 
 
@@ -360,7 +361,7 @@ async def explain_model(
     by the native EDA module. No manual encoding required.
 
     **Returns:** by default `{"report_data": ..., "html_report": ...}`: the report's
-    data as JSON (metrics, feature importance, chart data, data analysis) plus the
+    data as JSON (plain-language summary, metrics, feature importance, chart data, data analysis) plus the
     HTML report. Send `output_format=html` for only the page, `json` for only the data.
     """
     try:
@@ -754,7 +755,7 @@ async def analyze_data_json(
     
     Useful for programmatic access to analysis results.
     
-    **Returns:** JSON with data info, column analysis, and statistics
+    **Returns:** JSON with a plain-language summary, data info, column analysis, and statistics
     """
     try:
         # Read uploaded file
@@ -771,6 +772,7 @@ async def analyze_data_json(
         
         # Convert analysis results to JSON-serializable format
         result = {
+            "summary": summarize_data(data_info, column_info, analysis),
             "data_info": data_info,
             "column_info": column_info,
             "outliers": analysis.get('outliers', {}),
@@ -782,7 +784,7 @@ async def analyze_data_json(
         if 'correlation_matrix' in analysis:
             result['correlation_matrix'] = analysis['correlation_matrix'].to_dict()
         
-        return JSONResponse(content=result)
+        return JSONResponse(content=to_jsonable(result))
         
     except Exception as e:
         import traceback

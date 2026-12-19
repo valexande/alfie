@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 from xai_core.chart_data import build_chart_data
+from xai_core.summary import summarize_data, summarize_model
 
 if TYPE_CHECKING:
     from xai_core.base_explainer import BaseModelExplainer
@@ -52,17 +53,25 @@ def build_report_data(
     data_service: Optional["DataInterpretabilityService"] = None,
     metrics: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Machine-readable data behind the report: metrics, feature importance,
-    the numbers behind each chart, and data analysis. Images are left out."""
+    """Machine-readable data behind the report: a plain-language summary, metrics,
+    feature importance, the numbers behind each chart, and data analysis.
+    Images are left out."""
     if metrics is None:
         metrics = explainer.get_metrics()
+    importance = explainer.get_feature_importance()
+    json_metrics = to_jsonable(metrics)
+    charts = to_jsonable(build_chart_data(explainer, metrics))
     data: Dict[str, Any] = {
-        'metrics': to_jsonable(metrics),
-        'feature_importance': to_jsonable(explainer.get_feature_importance()),
-        'charts': to_jsonable(build_chart_data(explainer, metrics)),
+        'summary': summarize_model(explainer, json_metrics, importance, charts),
+        'metrics': json_metrics,
+        'feature_importance': to_jsonable(importance),
+        'charts': charts,
     }
     if data_service is not None:
         data['data_analysis'] = to_jsonable({
+            'summary': summarize_data(
+                data_service.data_info, data_service.column_info, data_service.analysis_results
+            ),
             'data_info': data_service.data_info,
             'column_info': data_service.column_info,
             'analysis': data_service.analysis_results,

@@ -140,6 +140,8 @@ class TestExplainModelOutputFormat:
         assert response.status_code == 200
         data = response.json()
         assert 0.9 <= data["metrics"]["accuracy"] <= 1.0
+        assert data["summary"].startswith("The trained model performs classification of target")
+        assert data["data_analysis"]["summary"].startswith("The dataset has 150 rows")
         assert {row["feature"] for row in data["feature_importance"]} == {
             "sepal_length", "sepal_width", "petal_length", "petal_width"
         }

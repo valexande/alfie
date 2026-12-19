@@ -210,7 +210,7 @@ def _render_modality(data: dict[str, Any]) -> str:
 
 
 def render_html(report: dict[str, Any]) -> str:
-    summary = report["summary"]
+    summary = report["overview"]
     flags = report.get("flags", [])
     flag_items = "".join(
         f'<li class="flag"><strong>{escape(" × ".join(item["attributes"]))}:</strong> '

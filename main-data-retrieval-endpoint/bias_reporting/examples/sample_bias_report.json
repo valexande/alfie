@@ -1,9 +1,10 @@
 {
-  "schema_version": "1.0",
+  "summary": "The bias report compares model predictions (binary classification) across groups of gender, age_group on 24 rows. The widest gap in positive outcomes (approved) is 75.0% for gender=Female, age_group=35-54 against 0.0% for gender=Male, age_group=55+. Actual positive cases are recognised 100.0% of the time for gender=Female, age_group=35-54 but 0.0% for gender=Male, age_group=55+. 6 review flags raised, for gender, age_group, gender \u00d7 age_group: human review is recommended. These are screening indicators, not proof of fairness or discrimination.",
+  "schema_version": "2.0",
   "report_type": "automl_bias_detection",
   "generated_at": "2026-07-25T18:22:17.523604+00:00",
   "status": "review_recommended",
-  "summary": {
+  "overview": {
     "rows": 24,
     "sensitive_attributes": [
       "gender",

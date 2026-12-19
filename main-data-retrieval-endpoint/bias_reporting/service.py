@@ -16,6 +16,7 @@ import pandas as pd
 from .modality_metrics import text_counterfactual_metrics, video_metrics, vision_metrics
 from .dataset_metrics import group_data_quality, proxy_predictability
 from .statistics import disparity_bootstrap_interval
+from .summary import summarize_bias
 from .task_metrics import binary_metrics, multiclass_metrics, regression_metrics
 
 
@@ -347,11 +348,11 @@ class BiasReportService:
             if column
         ] + self.sensitive_attributes
         report = {
-            "schema_version": "1.0",
+            "schema_version": "2.0",
             "report_type": "automl_bias_detection",
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "status": "review_recommended" if all_flags else "no_threshold_flags",
-            "summary": {
+            "overview": {
                 "rows": len(self.data),
                 "sensitive_attributes": self.sensitive_attributes,
                 "target_column": self.target_column,
@@ -443,4 +444,5 @@ class BiasReportService:
                 ],
             },
         }
-        return _clean(report)
+        report = _clean(report)
+        return {"summary": summarize_bias(report), **report}

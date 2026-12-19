@@ -3,6 +3,11 @@
 `POST /bias-report` creates a JSON or standalone HTML screening report from an
 AutoML evaluation CSV. The endpoint does not persist the uploaded data.
 
+The JSON has a `summary` string: a short plain-language description of the widest
+group gaps and the review flags, meant for agents that combine several reports.
+Since `schema_version` 2.0 the run settings and counts that used to be in
+`summary` are in `overview`.
+
 ## Core input
 
 | Form field | Required | Meaning |
